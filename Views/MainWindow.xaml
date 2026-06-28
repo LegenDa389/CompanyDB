@@ -1,0 +1,30 @@
+﻿<Window x:Class="CompanyApp.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:CompanyApp.Views"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Menu Grid.Row="0">
+            <MenuItem Header="Сотрудники" x:Name="mnuEmployees" Visibility="Collapsed">
+                <MenuItem Header="Список" Click="ViewEmployees_Click"/>
+                <MenuItem Header="Добавить" Click="AddEmployee_Click"/>
+            </MenuItem>
+            <MenuItem Header="Зарплаты" x:Name="mnuSalaries" Visibility="Collapsed" Click="ViewSalaries_Click"/>
+            <MenuItem Header="Отчеты" x:Name="mnuReports" Visibility="Collapsed">
+                <MenuItem Header="Текучесть кадров" Click="TurnoverReport_Click"/>
+            </MenuItem>
+            <MenuItem Header="Мои данные" x:Name="mnuMyData" Visibility="Collapsed" Click="MyData_Click"/>
+            <MenuItem Header="Запрос на изменение" x:Name="mnuChangeRequest" Visibility="Collapsed" Click="ChangeRequest_Click"/>
+            <MenuItem Header="Моя зарплата" x:Name="mnuMySalary" Visibility="Collapsed" Click="MySalary_Click"/>
+            <MenuItem Header="Выйти" Click="Logout_Click"/>
+        </Menu>
+        <Frame x:Name="MainFrame" Grid.Row="1" NavigationUIVisibility="Hidden"/>
+    </Grid>
+</Window>
