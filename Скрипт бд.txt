@@ -1,0 +1,185 @@
+-- ============================================================
+-- База данных для системы учёта сотрудников
+-- Версия: 1.0
+-- Дата: 2026-06-29
+-- ============================================================
+
+-- 1. Создание базы данных (если не существует)
+IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'CompanyDB')
+BEGIN
+    CREATE DATABASE CompanyDB;
+END
+GO
+
+USE CompanyDB;
+GO
+
+-- 2. Удаление старых таблиц (если нужно пересоздать) – ЗАКОММЕНТИРОВАНО, чтобы не потерять данные
+-- DROP TABLE IF EXISTS ChangeRequests;
+-- DROP TABLE IF EXISTS Salaries;
+-- DROP TABLE IF EXISTS Employees;
+-- DROP TABLE IF EXISTS Positions;
+-- DROP TABLE IF EXISTS Departments;
+-- GO
+
+-- 3. Создание таблиц
+CREATE TABLE Departments (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    name NVARCHAR(100) NOT NULL,
+    description NVARCHAR(255) NULL,
+    is_deleted BIT NOT NULL DEFAULT 0,
+    created_date DATETIME NOT NULL DEFAULT GETDATE(),
+    modified_date DATETIME NOT NULL DEFAULT GETDATE()
+);
+GO
+
+CREATE TABLE Positions (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    title NVARCHAR(100) NOT NULL,
+    description NVARCHAR(255) NULL,
+    is_deleted BIT NOT NULL DEFAULT 0,
+    created_date DATETIME NOT NULL DEFAULT GETDATE(),
+    modified_date DATETIME NOT NULL DEFAULT GETDATE()
+);
+GO
+
+CREATE TABLE Employees (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    first_name NVARCHAR(50) NOT NULL,
+    last_name NVARCHAR(50) NOT NULL,
+    middle_name NVARCHAR(50) NULL,
+    department_id INT NOT NULL,
+    position_id INT NOT NULL,
+    hire_date DATE NOT NULL,
+    termination_date DATE NULL,
+    email NVARCHAR(100) NOT NULL UNIQUE,
+    phone NVARCHAR(20) NULL,
+    address NVARCHAR(255) NULL,
+    role NVARCHAR(20) NOT NULL CHECK (role IN ('HR', 'Employee')),
+    pin_code NVARCHAR(10) NULL,          -- добавлено для аутентификации
+    is_deleted BIT NOT NULL DEFAULT 0,
+    created_date DATETIME NOT NULL DEFAULT GETDATE(),
+    modified_date DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Employees_Department FOREIGN KEY (department_id) REFERENCES Departments(id) ON DELETE NO ACTION,
+    CONSTRAINT FK_Employees_Position FOREIGN KEY (position_id) REFERENCES Positions(id) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE Salaries (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    employee_id INT NOT NULL,
+    salary_amount DECIMAL(18,2) NOT NULL CHECK (salary_amount >= 0),
+    bonus_amount DECIMAL(18,2) NOT NULL DEFAULT 0 CHECK (bonus_amount >= 0),
+    effective_date DATE NOT NULL,
+    end_date DATE NULL,
+    created_date DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Salaries_Employee FOREIGN KEY (employee_id) REFERENCES Employees(id) ON DELETE NO ACTION,
+    CONSTRAINT CK_Salaries_Dates CHECK (end_date IS NULL OR end_date >= effective_date)
+);
+GO
+
+CREATE TABLE ChangeRequests (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    employee_id INT NOT NULL,
+    field_name NVARCHAR(50) NOT NULL,
+    new_value NVARCHAR(255) NOT NULL,
+    status NVARCHAR(20) NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Approved', 'Rejected')),
+    created_date DATETIME NOT NULL DEFAULT GETDATE(),
+    processed_date DATETIME NULL,
+    comment NVARCHAR(255) NULL,
+    CONSTRAINT FK_ChangeRequests_Employee FOREIGN KEY (employee_id) REFERENCES Employees(id) ON DELETE NO ACTION
+);
+GO
+
+-- 4. Заполнение справочников
+INSERT INTO Departments (name, description) VALUES
+(N'IT-отдел', N'Разработка и поддержка программного обеспечения'),
+(N'Отдел кадров', N'Управление персоналом и кадровое делопроизводство'),
+(N'Отдел продаж', N'Реализация продукции и работа с клиентами');
+GO
+
+INSERT INTO Positions (title, description) VALUES
+(N'Разработчик', N'Программист, занимающийся разработкой кода'),
+(N'Менеджер по персоналу', N'Специалист по подбору и адаптации сотрудников'),
+(N'Менеджер по продажам', N'Специалист по активным продажам'),
+(N'Ведущий разработчик', N'Старший разработчик с опытом руководства');
+GO
+
+-- 5. Добавление сотрудников с PIN-кодами
+INSERT INTO Employees (first_name, last_name, middle_name, department_id, position_id, hire_date, email, phone, address, role, pin_code) VALUES
+(N'Анна', N'Иванова', N'Сергеевна', 2, 2, '2020-01-15', N'anna.ivanova@company.com', N'+7-999-111-22-33', N'ул. Ленина, д.1', 'HR', '1111'),
+(N'Петр', N'Петров', N'Иванович', 1, 1, '2019-03-10', N'petr.petrov@company.com', N'+7-999-222-33-44', N'ул. Мира, д.5', 'Employee', '1234'),
+(N'Елена', N'Смирнова', N'Алексеевна', 1, 4, '2020-06-20', N'elena.smirnova@company.com', N'+7-999-333-44-55', N'ул. Садовая, д.10', 'Employee', '1234'),
+(N'Сергей', N'Козлов', N'Владимирович', 3, 3, '2021-02-01', N'sergey.kozlov@company.com', N'+7-999-444-55-66', N'ул. Октябрьская, д.7', 'Employee', '1234');
+
+-- Уволенный сотрудник (для отчёта по текучести)
+INSERT INTO Employees (first_name, last_name, middle_name, department_id, position_id, hire_date, termination_date, email, phone, address, role, pin_code) VALUES
+(N'Мария', N'Сидорова', N'Викторовна', 3, 3, '2020-05-05', '2022-12-31', N'maria.sidorova@company.com', N'+7-999-555-66-77', N'ул. Пушкина, д.12', 'Employee', '1234');
+GO
+
+-- 6. Зарплаты и бонусы
+INSERT INTO Salaries (employee_id, salary_amount, bonus_amount, effective_date, end_date) VALUES
+(1, 80000.00, 10000.00, '2020-01-15', '2020-12-31'),
+(1, 85000.00, 12000.00, '2021-01-01', '2021-12-31'),
+(1, 90000.00, 15000.00, '2022-01-01', NULL),
+(2, 60000.00, 5000.00, '2019-03-10', '2019-12-31'),
+(2, 65000.00, 7000.00, '2020-01-01', '2020-12-31'),
+(2, 70000.00, 8000.00, '2021-01-01', NULL),
+(3, 90000.00, 15000.00, '2020-06-20', '2020-12-31'),
+(3, 95000.00, 18000.00, '2021-01-01', '2021-12-31'),
+(3, 100000.00, 20000.00, '2022-01-01', NULL),
+(4, 55000.00, 3000.00, '2021-02-01', '2021-12-31'),
+(4, 60000.00, 4000.00, '2022-01-01', NULL),
+(5, 58000.00, 4000.00, '2020-05-05', '2020-12-31'),
+(5, 62000.00, 5000.00, '2021-01-01', '2022-12-31');
+GO
+
+-- 7. Заявки на изменение
+INSERT INTO ChangeRequests (employee_id, field_name, new_value, status, created_date, processed_date, comment) VALUES
+(2, 'phone', N'+7-999-222-33-99', 'Pending', GETDATE(), NULL, N'Сменил номер телефона'),
+(3, 'email', N'elena.new@company.com', 'Approved', DATEADD(day, -5, GETDATE()), DATEADD(day, -3, GETDATE()), N'Смена корпоративной почты'),
+(4, 'address', N'ул. Новая, д.15', 'Rejected', DATEADD(day, -10, GETDATE()), DATEADD(day, -8, GETDATE()), N'Адрес не подтверждён');
+GO
+
+-- 8. Индексы (для производительности)
+CREATE INDEX IX_Employees_Department ON Employees(department_id);
+CREATE INDEX IX_Employees_Position ON Employees(position_id);
+CREATE INDEX IX_Employees_Role ON Employees(role);
+CREATE INDEX IX_Salaries_Employee ON Salaries(employee_id);
+CREATE INDEX IX_ChangeRequests_Employee ON ChangeRequests(employee_id);
+CREATE INDEX IX_ChangeRequests_Status ON ChangeRequests(status);
+GO
+
+-- 9. Триггеры для обновления modified_date
+CREATE TRIGGER trg_Departments_Update ON Departments AFTER UPDATE AS
+BEGIN
+    UPDATE Departments SET modified_date = GETDATE()
+    FROM Departments d INNER JOIN inserted i ON d.id = i.id;
+END;
+GO
+
+CREATE TRIGGER trg_Positions_Update ON Positions AFTER UPDATE AS
+BEGIN
+    UPDATE Positions SET modified_date = GETDATE()
+    FROM Positions p INNER JOIN inserted i ON p.id = i.id;
+END;
+GO
+
+CREATE TRIGGER trg_Employees_Update ON Employees AFTER UPDATE AS
+BEGIN
+    UPDATE Employees SET modified_date = GETDATE()
+    FROM Employees e INNER JOIN inserted i ON e.id = i.id;
+END;
+GO
+
+-- 10. Проверка (вывод количества записей)
+SELECT 'Departments' AS TableName, COUNT(*) AS Rows FROM Departments
+UNION ALL
+SELECT 'Positions', COUNT(*) FROM Positions
+UNION ALL
+SELECT 'Employees', COUNT(*) FROM Employees
+UNION ALL
+SELECT 'Salaries', COUNT(*) FROM Salaries
+UNION ALL
+SELECT 'ChangeRequests', COUNT(*) FROM ChangeRequests;
+GO
