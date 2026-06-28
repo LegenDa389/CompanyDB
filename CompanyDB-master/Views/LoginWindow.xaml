@@ -1,0 +1,27 @@
+﻿<Window x:Class="CompanyApp.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:CompanyApp.Views"
+        mc:Ignorable="d"
+        Title="LoginWindow" Height="450" Width="800">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Label Grid.Row="0" Content="Выберите сотрудника:" FontWeight="Bold"/>
+        <ComboBox x:Name="cmbEmployees" Grid.Row="1" DisplayMemberPath="FullName" SelectedValuePath="Id" Margin="0,5,0,10"/>
+        <Label Grid.Row="2" Content="Введите PIN-код:" FontWeight="Bold"/>
+        <PasswordBox x:Name="pbPin" Grid.Row="3" Margin="0,5,0,10" Width="150" HorizontalAlignment="Left"/>
+        <StackPanel Grid.Row="4" Orientation="Horizontal">
+            <Button Content="Войти" Width="80" Click="Login_Click" Margin="0,0,10,0"/>
+            <Button Content="Отмена" Width="80" Click="Cancel_Click"/>
+        </StackPanel>
+        <TextBlock x:Name="txtError" Grid.Row="5" Foreground="Red" Margin="0,10,0,0"/>
+    </Grid>
+</Window>

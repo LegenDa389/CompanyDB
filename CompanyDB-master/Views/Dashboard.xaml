@@ -1,0 +1,79 @@
+﻿<UserControl x:Class="CompanyApp.Views.Dashboard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:CompanyApp.Converters">
+    <UserControl.Resources>
+        <converters:CountToWidthConverter x:Key="CountToWidthConverter"/>
+    </UserControl.Resources>
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Фильтры -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <Label Content="Отдел:"/>
+            <ComboBox x:Name="cmbDepartment" Width="150" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ApplyFilter"/>
+            <Label Content="Зарплата от:" Margin="10,0,0,0"/>
+            <TextBox x:Name="txtMinSalary" Width="80" TextChanged="ApplyFilter"/>
+            <Label Content="до:" Margin="5,0,0,0"/>
+            <TextBox x:Name="txtMaxSalary" Width="80" TextChanged="ApplyFilter"/>
+            <Button Content="Применить" Click="ApplyFilter_Click" Margin="10,0,0,0"/>
+        </StackPanel>
+
+        <!-- Гистограмма по должностям -->
+        <GroupBox Grid.Row="1" Header="Распределение по должностям" Margin="0,0,0,5">
+            <ItemsControl x:Name="icPositions">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="{Binding Key}" Width="120" VerticalAlignment="Center"/>
+                            <Rectangle Fill="SteelBlue" Height="20" Width="{Binding Value, Converter={StaticResource CountToWidthConverter}}" Margin="5,0"/>
+                            <TextBlock Text="{Binding Value}" VerticalAlignment="Center" Margin="5,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </GroupBox>
+
+        <!-- Гистограмма по отделам -->
+        <GroupBox Grid.Row="2" Header="Распределение по отделам" Margin="0,5,0,5">
+            <ItemsControl x:Name="icDepartments">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="{Binding Key}" Width="120" VerticalAlignment="Center"/>
+                            <Rectangle Fill="DarkSeaGreen" Height="20" Width="{Binding Value, Converter={StaticResource CountToWidthConverter}}" Margin="5,0"/>
+                            <TextBlock Text="{Binding Value}" VerticalAlignment="Center" Margin="5,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </GroupBox>
+
+        <!-- Таблица сотрудников -->
+        <GroupBox Grid.Row="3" Header="Сотрудники" Margin="0,5,0,0">
+            <DataGrid x:Name="dgEmployees" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="200">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="ФИО" Binding="{Binding FullName}" Width="120"/>
+                    <DataGridTextColumn Header="Должность" Binding="{Binding PositionTitle}" Width="100"/>
+                    <DataGridTextColumn Header="Отдел" Binding="{Binding DepartmentName}" Width="100"/>
+                    <DataGridTextColumn Header="Зарплата" Binding="{Binding Salary}" Width="80"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </GroupBox>
+    </Grid>
+</UserControl>

@@ -1,0 +1,10 @@
+﻿<Application x:Class="CompanyApp.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:CompanyApp.Converters"
+             StartupUri="Views/LoginWindow.xaml">
+    <Application.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        <converters:CountToWidthConverter x:Key="CountToWidthConverter" />
+    </Application.Resources>
+</Application>
